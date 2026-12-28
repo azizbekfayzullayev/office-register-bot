@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}Super Admin Panel - Office Registrator{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style_admin.css') }}" />
+{% endblock %}
+
+{% block sidebar %}
+<ul>
+    <li class="active">
+        <a href="#">
+            <p>
+                <img src="{{ url_for('static', filename='images/all.svg') }}" loading="lazy" alt="all" />
+                Super Admin
+            </p>
+        </a>
+    </li>
+    <li>
+        <a href="{{ url_for('main.index') }}">
+            <p>
+                <img src="{{ url_for('static', filename='images/sent.svg') }}" loading="lazy" alt="messages" />
+                Xabarlar
+            </p>
+        </a>
+    </li>
+    <li>
+        <a href="{{ url_for('main.logout') }}" class="logout-btn">
+            <img src="{{ url_for('static', filename='images/logout.png') }}" style="width:18px;" loading="lazy" alt="logout"/>
+            <span style="vertical-align:middle;">Chiqish</span>
+        </a>
+    </li>
+</ul>
+{% endblock %}
+
+{% block content %}
+<div class="message-text" style="padding: 40px;">
+    <div class="tab-container">
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="showTab('dashboard')">Dashboard</button>
+            <button class="tab-btn" onclick="showTab('admins')">Adminlar</button>
+            <button class="tab-btn" onclick="showTab('categories')">Kategoriyalar</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                <h1 style="font-size: 18px;">Umumiy statistika</h1>
+                <button class="btn" onclick="refreshStats()">Yangilash</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">{{ stats.total_admins }}</div>
+                    <div class="stat-label">Jami adminlar</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ stats.active_admins }}</div>
+                    <div class="stat-label">Faol adminlar</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ stats.total_categories }}</div>
+                    <div class="stat-label">Kategoriyalar</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ stats.total_messages }}</div>
+                    <div class="stat-label">Jami xabarlar</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admins Tab -->
+        <div id="admins" class="tab-content">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                <h1 style="font-size: 18px;">Adminlar ro'yxati</h1>
+                <button class="reply3 btn" onclick="openAdminModal()">Qo'shish</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>T/R</th>
+                            <th>FIO</th>
+                            <th>Staff ID</th>
+                            <th>Lavozim</th>
+                            <th>Status</th>
+                            <th>Kategoriya</th>
+                            <th style="width: 150px;">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for admin, category_name in admins %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ admin.name }}</td>
+                            <td>{{ admin.hemis_id }}</td>
+                            <td>{{ admin.hemis_lavozim }}</td>
+                            <td>
+                                <span class="status-badge status-{{ admin.status }}">
+                                    {{ admin.status }}
+                                </span>
+                            </td>
+                            <td>{{ category_name }}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-edit" onclick="editAdmin('{{ admin.id }}')">Tahrirlash</button>
+                                    <button class="btn-delete" onclick="deleteAdmin('{{ admin.id }}')">O'chirish</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Categories Tab -->
+        <div id="categories" class="tab-content">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                <h1 style="font-size: 18px;">Statistika ( kategoriyalar bo'yicha )</h1>
+                <button class="reply2 btn" onclick="openCategoryModal()">Qo'shish</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>T/R</th>
+                            <th>Kategoriyalar</th>
+                            <th>Xabarlar</th>
+                            <th>Javob berilgan</th>
+                            <th>Ko'rilmagan</th>
+                            <th>Status</th>
+                            <th style="width: 150px;">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category, total_messages, answered_messages, unanswered_messages in categories %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ category.category_name }}</td>
+                            <td>{{ total_messages or 0 }}</td>
+                            <td>{{ answered_messages or 0 }}</td>
+                            <td>{{ unanswered_messages or 0 }}</td>
+                            <td>
+                                <span class="status-badge status-{{ 'active' if category.is_active else 'inactive' }}">
+                                    {{ 'Faol' if category.is_active else 'Nofaol' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-edit" onclick="editCategory('{{ category.id }}')">Tahrirlash</button>
+                                    <button class="btn-delete" onclick="deleteCategory('{{ category.id }}')">O'chirish</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modal %}
+<!-- Admin Modal -->
+<div class="modal modal3" id="adminModal">
+    <div class="modal-header">
+        <h2 id="adminModalTitle">Admin qo'shish</h2>
+        <button class="close" onclick="closeAdminModal()">
+            <img src="{{ url_for('static', filename='images/close.svg') }}" loading="lazy" alt="close" />
+        </button>
+    </div>
+    <form id="adminForm">
+        <div class="modal-body">
+            <input type="hidden" id="adminId" />
+            <div class="form-group">
+                <label for="adminName">FIO</label>
+                <input type="text" id="adminName" required />
+            </div>
+            <div class="form-group">
+                <label for="adminHemisId">Staff ID</label>
+                <input type="number" id="adminHemisId" required />
+            </div>
+            <div class="form-group">
+                <label for="adminPosition">Lavozim</label>
+                <input type="text" id="adminPosition" required />
+            </div>
+            <div class="form-group">
+                <label for="adminStatus">Status</label>
+                <select id="adminStatus" required>
+                    <option value="oddiy">Oddiy admin</option>
+                    <option value="super_admin">Super admin</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="adminCategory">Kategoriya</label>
+                <select id="adminCategory" required>
+                    <option value="">Kategoriyani tanlang</option>
+                    {% for category, _, _, _ in categories %}
+                    <option value="{{ category.id }}">{{ category.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="adminPassword">Parol</label>
+                <input type="password" id="adminPassword" required />
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="send">Saqlash <img src="{{ url_for('static', filename='images/send_white.svg') }}" alt=""></button>
+        </div>
+    </form>
+</div>
+
+<!-- Category Modal -->
+<div class="modal modal2" id="categoryModal">
+    <div class="modal-header">
+        <h2 id="categoryModalTitle">Kategoriya qo'shish</h2>
+        <button class="close" onclick="closeCategoryModal()">
+            <img src="{{ url_for('static', filename='images/close.svg') }}" loading="lazy" alt="close" />
+        </button>
+    </div>
+    <form id="categoryForm">
+        <div class="modal-body">
+            <input type="hidden" id="categoryId" />
+            <div class="form-group">
+                <label for="categoryName">Kategoriya nomi</label>
+                <input type="text" id="categoryName" required />
+            </div>
+            <div class="form-group">
+                <label for="categoryActive">Status</label>
+                <select id="categoryActive" required>
+                    <option value="true">Faol</option>
+                    <option value="false">Nofaol</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="send">Saqlash <img src="{{ url_for('static', filename='images/send_white.svg') }}" alt=""></button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    var isEditing = false;
+    var currentEditId = null;
+
+    function getHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        };
+    }
+
+    // Tab functionality
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.getElementById(tabName).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Admin Modal
+    function openAdminModal(adminId) {
+        isEditing = adminId !== undefined && adminId !== null;
+        currentEditId = adminId || null;
+        document.getElementById('adminModalTitle').textContent = isEditing ? 'Adminni tahrirlash' : "Admin qo'shish";
+        if (!isEditing) document.getElementById('adminForm').reset();
+        document.getElementById('adminModal').style.display = 'block';
+    }
+    function closeAdminModal() {
+        document.getElementById('adminModal').style.display = 'none';
+        isEditing = false;
+        currentEditId = null;
+    }
+
+    // Category Modal
+    function openCategoryModal(categoryId) {
+        isEditing = categoryId !== undefined && categoryId !== null;
+        currentEditId = categoryId || null;
+        document.getElementById('categoryModalTitle').textContent = isEditing ? 'Kategoriyani tahrirlash' : "Kategoriya qo'shish";
+        if (!isEditing) document.getElementById('categoryForm').reset();
+        document.getElementById('categoryModal').style.display = 'block';
+    }
+    function closeCategoryModal() {
+        document.getElementById('categoryModal').style.display = 'none';
+        isEditing = false;
+        currentEditId = null;
+    }
+
+    // Form submissions
+    document.getElementById('adminForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var formData = {
+            name: document.getElementById('adminName').value,
+            hemis_id: parseInt(document.getElementById('adminHemisId').value),
+            hemis_lavozim: document.getElementById('adminPosition').value,
+            status: document.getElementById('adminStatus').value,
+            category_id: parseInt(document.getElementById('adminCategory').value),
+            password: document.getElementById('adminPassword').value
+        };
+        if (isEditing) { updateAdmin(currentEditId, formData); }
+        else { addAdmin(formData); }
+    });
+
+    document.getElementById('categoryForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var formData = {
+            category_name: document.getElementById('categoryName').value,
+            is_active: document.getElementById('categoryActive').value === 'true'
+        };
+        if (isEditing) { updateCategory(currentEditId, formData); }
+        else { addCategory(formData); }
+    });
+
+    // API calls with SweetAlert2
+    async function addAdmin(data) {
+        try {
+            var response = await fetch('/super_admin/add_admin', { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) });
+            var result = await response.json();
+            if (result.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: "Admin muvaffaqiyatli qo'shildi", timer: 2000, showConfirmButton: false }).then(function() { closeAdminModal(); location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: result.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    async function addCategory(data) {
+        try {
+            var response = await fetch('/super_admin/add_category', { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) });
+            var result = await response.json();
+            if (result.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: "Kategoriya muvaffaqiyatli qo'shildi", timer: 2000, showConfirmButton: false }).then(function() { closeCategoryModal(); location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: result.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    async function updateAdmin(adminId, data) {
+        try {
+            var response = await fetch('/super_admin/update_admin/' + adminId, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) });
+            var result = await response.json();
+            if (result.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: 'Admin muvaffaqiyatli yangilandi', timer: 2000, showConfirmButton: false }).then(function() { closeAdminModal(); location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: result.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    async function updateCategory(categoryId, data) {
+        try {
+            var response = await fetch('/super_admin/update_category/' + categoryId, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) });
+            var result = await response.json();
+            if (result.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: 'Kategoriya muvaffaqiyatli yangilandi', timer: 2000, showConfirmButton: false }).then(function() { closeCategoryModal(); location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: result.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    async function deleteAdmin(adminId) {
+        var result = await Swal.fire({ title: "Ishonchingiz kommi?", text: "Bu adminni o'chirishni xohlaysizmi?", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: "Ha, o'chirish", cancelButtonText: 'Bekor qilish' });
+        if (!result.isConfirmed) return;
+        try {
+            var response = await fetch('/super_admin/delete_admin/' + adminId, { method: 'DELETE', headers: getHeaders() });
+            var data = await response.json();
+            if (data.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: "Admin muvaffaqiyatli o'chirildi", timer: 2000, showConfirmButton: false }).then(function() { location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: data.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    async function deleteCategory(categoryId) {
+        var result = await Swal.fire({ title: "Ishonchingiz kommi?", text: "Bu kategoriyani o'chirishni xohlaysizmi?", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: "Ha, o'chirish", cancelButtonText: 'Bekor qilish' });
+        if (!result.isConfirmed) return;
+        try {
+            var response = await fetch('/super_admin/delete_category/' + categoryId, { method: 'DELETE', headers: getHeaders() });
+            var data = await response.json();
+            if (data.success) {
+                Swal.fire({ icon: 'success', title: "Muvaffaqiyatli!", text: "Kategoriya muvaffaqiyatli o'chirildi", timer: 2000, showConfirmButton: false }).then(function() { location.reload(); });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Xatolik', text: data.error });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Xatolik', text: error.message });
+        }
+    }
+
+    function editAdmin(adminId) { openAdminModal(adminId); }
+    function editCategory(categoryId) { openCategoryModal(categoryId); }
+    function refreshStats() { location.reload(); }
+
+    window.onclick = function(event) {
+        if (event.target === document.getElementById('adminModal')) closeAdminModal();
+        if (event.target === document.getElementById('categoryModal')) closeCategoryModal();
+    }
+</script>
+{% endblock %}

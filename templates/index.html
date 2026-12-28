@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Office Registrator{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+{% endblock %}
+
+{% block sidebar %}
+<ul>
+    <li class="{{ 'active' if filter_type == 'all' else '' }}">
+        <a href="{{ url_for('main.index', filter='all') }}">
+            <p>
+                <img src="{{ url_for('static', filename='images/all.svg') }}" loading="lazy" alt="all" />
+                Barchasi
+            </p>
+            <span>{{ messages_count.all }}</span>
+        </a>
+    </li>
+
+    <li class="{{ 'active' if filter_type == 'answered' else '' }}">
+        <a href="{{ url_for('main.index', filter='answered') }}">
+            <p>
+                <img src="{{ url_for('static', filename='images/sent.svg') }}" loading="lazy" alt="answered" />
+                Javob berilgan
+            </p>
+            <span>{{ messages_count.answered }}</span>
+        </a>
+    </li>
+
+    <li class="{{ 'active' if filter_type == 'unanswered' else '' }}">
+        <a href="{{ url_for('main.index', filter='unanswered') }}">
+            <p>
+                <img src="{{ url_for('static', filename='images/sent.svg') }}" loading="lazy" alt="unanswered" />
+                Javob berilmagan
+            </p>
+            <span>{{ messages_count.unanswered }}</span>
+        </a>
+    </li>
+
+    {% if current_user.status == "super_admin" %}
+    <li>
+        <a href="{{ url_for('main.super_admin') }}">
+            <p>
+                <img src="{{ url_for('static', filename='images/settings.svg') }}" loading="lazy" alt="settings" />
+                Super Admin
+            </p>
+        </a>
+    </li>
+    {% endif %}
+
+    <li>
+        <a href="{{ url_for('main.logout') }}" class="logout-btn">
+            <img src="{{ url_for('static', filename='images/logout.png') }}" style="width:18px;" loading="lazy" alt="logout"/>
+            <span style="vertical-align:middle;">Chiqish</span>
+        </a>
+    </li>
+
+</ul>
+{% endblock %}
+
+{% block content %}
+<div data-admin-id="{{ current_user.id }}" data-admin-name="{{ current_user.name }}" class="content-wrapper">
+    <div class="message">
+        <div class="search">
+            <form action="" onsubmit="return false;">
+                <input type="search" placeholder="Qidirish..." />
+            </form>
+        </div>
+        <div class="message-cards" id="message-cards">
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="message-card"
+                        data-id="{{ msg.id }}"
+                        data-tg-id="{{ msg.tg_id }}"
+                        data-user-name="{% if msg.user %}{{ (msg.user.firstname or '') ~ ' ' ~ (msg.user.lastname or '') }}{% endif %}"
+                        data-message="{{ msg.message }}"
+                        data-date="{{ msg.message_date.strftime('%d.%m.%Y %H:%M') if msg.message_date else '' }}"
+                        data-status="{{ 'Answered' if msg.response else 'Pending' }}"
+                        data-response="{{ msg.response|default('') }}"
+                        data-category="{{ msg.category.category_name if msg.category else '' }}"
+                        data-response-admin="{{ msg.admin.name if msg.admin else '' }}"
+                        data-response-date="{{ msg.response_date.strftime('%d.%m.%Y %H:%M') if msg.response_date else '' }}">
+                            <h2>{% if msg.user %}{{ (msg.user.firstname or '') ~ ' ' ~ (msg.user.lastname or '') }}{% else %}TG: {{ msg.tg_id }}{% endif %}</h2>
+                            <p>{{ msg.message }}</p>
+                            <div class="f">
+                                <small>{{ msg.message_date.strftime('%d.%m.%Y %H:%M') if msg.message_date else '' }}</small>
+                                <span class="status {{ 'status-answered' if msg.response else 'status-pending' }}">
+                                    {{ 'Javob berilgan' if msg.response else 'Javob berilmagan' }}
+                                </span>
+                            </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-messages">
+                    <p style="text-align:center; color: #666; padding: 2rem;">Hozircha xabarlar yo'q.</p>
+                </div>
+            {% endif %}
+        </div>
+        {% if pagination and pagination.pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+                <a href="{{ url_for('main.index', filter=filter_type, page=pagination.prev_num) }}" class="pagination-btn">Oldingi</a>
+            {% endif %}
+            <span class="pagination-info">{{ pagination.page }} / {{ pagination.pages }}</span>
+            {% if pagination.has_next %}
+                <a href="{{ url_for('main.index', filter=filter_type, page=pagination.next_num) }}" class="pagination-btn">Keyingi</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="message-text">
+        <div class="header">
+            <p id="message-index">1 / {{ messages|length }}</p>
+            <div class="btns">
+                <button id="prev-btn">
+                    <img src="{{ url_for('static', filename='images/left.svg') }}" loading="lazy" alt="left" />
+                </button>
+                <button id="next-btn">
+                    <img src="{{ url_for('static', filename='images/right.svg') }}" loading="lazy" alt="right" />
+                </button>
+            </div>
+        </div>
+        <div class="message-body">
+            <!-- JS will fill in selected message here -->
+        </div>
+        {% if messages %}
+            <div class="answer">
+            </div>
+        {% else %}
+            <div class="no-messages">
+                <p style="text-align:center; color: #666; padding: 2rem;">Hozircha xabarlar yo'q.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block modal %}
+<div class="modal">
+    <div class="modal-header">
+        <h2>Javob yozish</h2>
+        <button class="close">
+            <img src="{{ url_for('static', filename='images/close.svg') }}" loading="lazy" alt="close" />
+        </button>
+    </div>
+    <form id="answer-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="name">Kimdan</label>
+                <input type="text" id="name" readonly value="{{ current_user.name }}" />
+            </div>
+            <div class="form-group">
+                <textarea id="answer-text" name="response" rows="10" placeholder="Javob matnini kiriting" required></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="send">Yuborish <img src="{{ url_for('static', filename='images/send_white.svg') }}" alt=""></button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}
